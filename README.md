@@ -5,7 +5,7 @@
 <h1 align="center">AnyZip</h1>
 
 <p align="center">
-  <a href="https://github.com/sibansal/anyzip/releases/latest"><img src="https://img.shields.io/github/v/release/sibansal/anyzip" alt="Latest release"></a>
+  <a href="https://github.com/sibansal/anyzip/releases"><img src="https://img.shields.io/github/v/release/sibansal/anyzip?include_prereleases" alt="Newest release"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20arm64-black" alt="Platform: macOS arm64">
 </p>
 
@@ -13,13 +13,13 @@ A file archiver for macOS, modelled on the 7-Zip File Manager for Windows. The a
 
 ## Install
 
-For Apple silicon Macs with macOS 11 or later:
+AnyZip is in beta: the current release is [v0.1.0](https://github.com/sibansal/anyzip/releases/tag/v0.1.0). For Apple silicon Macs with macOS 11 or later:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/sibansal/anyzip/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sibansal/anyzip/main/scripts/install.sh | ANYZIP_VERSION=0.1.0 bash
 ```
 
-This downloads the latest release, checks its SHA-256 checksum and installs `AnyZip.app` into `/Applications`. The app is not notarized, so the installer removes the quarantine attribute that would make macOS block it.
+This downloads that release, checks its SHA-256 checksum and installs `AnyZip.app` into `/Applications`. The app is not notarized, so the installer removes the quarantine attribute that would make macOS block it.
 
 You can also download the `.dmg` from [Releases](https://github.com/sibansal/anyzip/releases). macOS will then block the first launch until you allow it in **System Settings › Privacy & Security**.
 
@@ -48,6 +48,8 @@ git commit -am "chore: release 0.2.0"
 ```
 
 The script runs the tests and writes a `.dmg`, a `.zip` and `SHA256SUMS.txt` to `dist/`. Pushing a `v*` tag starts the [Release workflow](.github/workflows/release.yml), which builds the same files and attaches them to a GitHub release.
+
+For a beta, mark the release as a pre-release on GitHub and check its description, then update the version in the [Install](#install) section. GitHub leaves pre-releases out of "latest", so the installer needs `ANYZIP_VERSION` to find one.
 
 ## Develop
 
