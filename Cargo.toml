@@ -1,0 +1,29 @@
+[package]
+name = "anyzip"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.46"
+core-foundation = "0.10.1"
+dirs = "7.0.0"
+drag = "2.2.0"
+eframe = "0.38.1"
+egui = "0.38.1"
+egui_extras = "0.38.1"
+libc = "0.2"
+muda = "0.22.3"
+objc2 = "0.6.5"
+objc2-app-kit = "0.3.2"
+objc2-foundation = "0.3.2"
+png = "0.18.1"
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
+trash = "5.4.2"
+winit = "0.30"
+xattr = "1.7.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
