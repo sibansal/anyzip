@@ -44,6 +44,8 @@ if [ "${WITH_LANGUAGES:-0}" = 1 ]; then
     if [ ! -f "$cache/Lang/en.ttt" ]; then
         mkdir -p "$cache"
         curl -fsSL -o "$cache/installer.exe" https://www.7-zip.org/a/7z2607-x64.exe
+        echo "8e060d5a418d7f546bfe731676c8eccf7955f529f17b15a33bf4059200c37e49  $cache/installer.exe" |
+            shasum -a 256 -c - >/dev/null
         target/engine/7zz x -y "-o$cache" "$cache/installer.exe" 'Lang/*' >/dev/null
     fi
     cp -R "$cache/Lang" "$APP/Contents/Resources/Lang"
