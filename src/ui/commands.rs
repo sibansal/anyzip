@@ -11,12 +11,12 @@ use anyzip::ops::{self, Extract};
 use anyzip::settings::{self, TimePrecision, ViewMode};
 use egui::{Context, Ui};
 
-use super::App;
 use super::add::AddDialog;
 use super::bench::BenchDialog;
 use super::dialogs::{self, ExtractDialog, InputDialog, MessageDialog};
 use super::options::OptionsDialog;
-use super::panel::{ArcLevel, Panel, Row, SortKey};
+use super::panel::{ArcLevel, Panel, Row, SortKey, TempDir};
+use super::{App, Watch, modified};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Command {
@@ -166,6 +166,10 @@ pub fn context_menu(app: &App, ui: &mut Ui, index: usize) -> Option<Command> {
     item(ui, tr("Open"), Command::Open);
     item(ui, tr("Open Outside"), Command::OpenOutside);
     if targets.first().is_some_and(|r| !r.is_dir) {
+        item(ui, tr("View"), Command::View);
+        item(ui, tr("Edit"), Command::Edit);
+    }
+    if targets.first().is_some_and(|r| !r.is_dir) {
         item(ui, tr("Open archive"), Command::OpenInside);
         ui.menu_button(tr("Open archive as"), |ui| {
             item(ui, "*".into(), Command::OpenInsideStar);
@@ -211,6 +215,8 @@ pub fn context_menu(app: &App, ui: &mut Ui, index: usize) -> Option<Command> {
             ui.separator();
         }
     } else {
+        item(ui, tr("Add files..."), Command::Add);
+        item(ui, tr("Create File"), Command::CreateFile);
         item(ui, tr("Extract files..."), Command::Extract);
         item(ui, tr("Test archive"), Command::Test);
         ui.separator();
@@ -363,7 +369,7 @@ impl App {
         name: String,
         kind: &str,
         password: Option<String>,
-        temp: Option<PathBuf>,
+        temp: Option<Rc<TempDir>>,
         outer_sub: String,
         dir: Option<PathBuf>,
     ) {
@@ -377,9 +383,6 @@ impl App {
                 let out = match result {
                     Ok(o) => o,
                     Err(e) => {
-                        if let Some(t) = &temp {
-                            let _ = std::fs::remove_dir_all(t);
-                        }
                         app.show_error(e);
                         return;
                     }
@@ -404,6 +407,16 @@ impl App {
                 app.panels[index].push_archive(level, &app.settings);
             },
         );
+    }
+
+    /// Saves asking again for an archive whose password was just accepted.
+    pub fn remember_password(&mut self, archive: &Path, password: Option<String>) {
+        let Some(password) = password else { return };
+        for p in &mut self.panels {
+            for a in p.arcs.iter_mut().filter(|a| a.file == archive) {
+                a.password = Some(password.clone());
+            }
+        }
     }
 
     /// Extracts one archive item to a new temporary folder.
@@ -432,15 +445,19 @@ impl App {
             ..Default::default()
         };
         let file = temp.join(&name);
+        let opened = archive.clone();
         self.quiet_job(
             ctx,
             tr("Extracting"),
             password,
             move |w| extract.run(w, &archive).map(|()| Output::default()),
             move |app, ctx, result| {
-                if let Err(e) = result {
-                    let _ = std::fs::remove_dir_all(&temp);
-                    return app.show_error(e);
+                match result {
+                    Ok(out) => app.remember_password(&opened, out.password),
+                    Err(e) => {
+                        let _ = std::fs::remove_dir_all(&temp);
+                        return app.show_error(e);
+                    }
                 }
                 if !file.exists() {
                     let _ = std::fs::remove_dir_all(&temp);
@@ -477,7 +494,7 @@ impl App {
                 name,
                 kind,
                 password,
-                Some(temp),
+                Some(Rc::new(TempDir(temp))),
                 outer,
                 None,
             );
@@ -504,13 +521,13 @@ impl App {
         } else if !shift && is_archive_name(&row.name) {
             self.open_inside(ctx, "");
         } else {
-            self.open_outside(ctx, String::new(), false);
+            self.open_outside(ctx, String::new());
         }
     }
 
     /// Opens the focused file with an application. Files inside archives are
     /// extracted first and watched for changes.
-    fn open_outside(&mut self, ctx: &Context, app_path: String, watch_always: bool) {
+    fn open_outside(&mut self, ctx: &Context, app_path: String) {
         let index = self.active;
         let Some(row) = self.panel().focused().filter(|r| !r.up).cloned() else {
             return;
@@ -525,8 +542,9 @@ impl App {
         let Some(level) = self.panel().arc() else {
             return;
         };
-        let (archive, password) = (level.file.clone(), level.password.clone());
-        let updatable = level.listing.can_update();
+        let archive = level.file.clone();
+        let updatable = self.panel().can_update();
+        let (enclosing, temps) = (self.panel().enclosing(), self.panel().temps());
         let folder = row
             .key
             .rsplit_once('/')
@@ -535,14 +553,23 @@ impl App {
         self.extract_temp(ctx, index, row.key, move |app, _ctx, temp, file| {
             let r = open_with(&app_path, &file);
             if r.is_ok() {
-                app.watch_file(
+                // Read now: extracting may have asked for the password.
+                let password = app.panels[index]
+                    .arcs
+                    .iter()
+                    .find(|a| a.file == archive)
+                    .and_then(|a| a.password.clone());
+                app.watch_file(Watch {
+                    modified: modified(&file),
                     file,
                     temp,
                     archive,
                     folder,
                     password,
-                    updatable || watch_always,
-                );
+                    updatable,
+                    enclosing,
+                    temps,
+                });
             }
             app.report(r);
         });
@@ -780,9 +807,7 @@ impl App {
             .panel()
             .arc()
             .map(|a| (a.file.clone(), a.password.clone()));
-        if let Some((_, _)) = &in_archive
-            && !self.panel().arc().is_some_and(|a| a.listing.can_update())
-        {
+        if in_archive.is_some() && !self.panel().can_update() {
             return self.show_error(tr("Update operations are not supported for this archive."));
         }
         let question = match (&in_archive, permanent) {
@@ -790,6 +815,7 @@ impl App {
             _ => format!("{question}\n{}", tr("This cannot be undone.")),
         };
         let keys: Vec<String> = targets.into_iter().map(|r| r.key).collect();
+        let (enclosing, temps) = (self.panel().enclosing(), self.panel().temps());
         self.dialog(MessageDialog::confirm(
             tr(title),
             question,
@@ -798,8 +824,13 @@ impl App {
                     ctx,
                     tr("Deleting..."),
                     password,
-                    move |w| ops::delete_in_archive(w, &archive, &keys).map(|()| Output::default()),
+                    move |w| {
+                        ops::delete_in_archive(w, &archive, &keys)?;
+                        ops::store_in_enclosing(w, &enclosing)?;
+                        Ok(Output::default())
+                    },
                     move |app, ctx, result| {
+                        drop(temps);
                         app.report(result.map(drop));
                         app.refresh_archive(ctx, index);
                     },
@@ -831,10 +862,11 @@ impl App {
             .panel()
             .arc()
             .map(|a| (a.file.clone(), a.password.clone()));
-        if self.panel().arc().is_some_and(|a| !a.listing.can_update()) {
+        if self.panel().in_archive() && !self.panel().can_update() {
             return self.show_error(tr("Update operations are not supported for this archive."));
         }
         let title = tr("Rename");
+        let (enclosing, temps) = (self.panel().enclosing(), self.panel().temps());
         self.dialog(InputDialog::new(
             title,
             tr("Name:"),
@@ -858,10 +890,12 @@ impl App {
                             tr("Renaming..."),
                             password,
                             move |w| {
-                                ops::rename_in_archive(w, &file, &[pair])
-                                    .map(|()| Output::default())
+                                ops::rename_in_archive(w, &file, &[pair])?;
+                                ops::store_in_enclosing(w, &enclosing)?;
+                                Ok(Output::default())
                             },
                             move |app, ctx, result| {
+                                drop(temps);
                                 app.report(result.map(drop));
                                 app.refresh_archive(ctx, index);
                             },
@@ -891,7 +925,7 @@ impl App {
             .panel()
             .arc()
             .map(|a| (a.file.clone(), a.password.clone()));
-        if self.panel().arc().is_some_and(|a| !a.listing.can_update()) {
+        if self.panel().in_archive() && !self.panel().can_update() {
             return self.show_error(tr("Update operations are not supported for this archive."));
         }
         let (title, label, default) = if is_dir {
@@ -899,6 +933,7 @@ impl App {
         } else {
             ("Create File", "File Name:", "New File")
         };
+        let (enclosing, temps) = (self.panel().enclosing(), self.panel().temps());
         self.dialog(InputDialog::new(
             tr(title),
             tr(label),
@@ -918,10 +953,12 @@ impl App {
                             tr(title),
                             password,
                             move |w| {
-                                ops::create_in_archive(w, &file, &folder, &name, is_dir)
-                                    .map(|()| Output::default())
+                                ops::create_in_archive(w, &file, &folder, &name, is_dir)?;
+                                ops::store_in_enclosing(w, &enclosing)?;
+                                Ok(Output::default())
                             },
                             move |app, ctx, result| {
+                                drop(temps);
                                 app.report(result.map(drop));
                                 app.refresh_archive(ctx, index);
                             },
@@ -948,8 +985,7 @@ impl App {
         if self.panel().targets().is_empty() {
             return;
         }
-        if moving && self.panel().in_archive() && !self.panel().arc().unwrap().listing.can_update()
-        {
+        if moving && self.panel().in_archive() && !self.panel().can_update() {
             return self.show_error(tr("Operation is not supported."));
         }
         let other = &self.panels[self.other_index()];
@@ -985,10 +1021,7 @@ impl App {
         let targets: Vec<Row> = self.panel().targets().into_iter().cloned().collect();
 
         if into_archive {
-            if self.panels[other]
-                .arc()
-                .is_some_and(|a| !a.listing.can_update())
-            {
+            if !self.panels[other].can_update() {
                 return self
                     .show_error(tr("Update operations are not supported for this archive."));
             }
@@ -1014,6 +1047,7 @@ impl App {
                 ..Default::default()
             };
             let items = extract.items.clone();
+            let (enclosing, temps) = (self.panel().enclosing(), self.panel().temps());
             return self.run_job(
                 ctx,
                 tr(if moving { "Moving..." } else { "Copying..." }),
@@ -1023,10 +1057,12 @@ impl App {
                     // Delete from the archive only after a clean extraction.
                     if moving && w.lock().errors.is_empty() {
                         ops::delete_in_archive(w, &archive, &items)?;
+                        ops::store_in_enclosing(w, &enclosing)?;
                     }
                     Ok(Output::default())
                 },
                 move |app, ctx, result| {
+                    drop(temps);
                     app.report(result.map(drop));
                     app.reload_panels();
                     if moving {
@@ -1075,12 +1111,15 @@ impl App {
         let Some(level) = self.panels[index].arc() else {
             return;
         };
-        if !level.listing.can_update() {
+        if !self.panels[index].can_update() {
             return self.show_error(tr("Update operations are not supported for this archive."));
         }
         let (archive, password) = (level.file.clone(), level.password.clone());
         let folder = self.panels[index].sub.clone();
+        let enclosing = self.panels[index].enclosing();
+        let temps = self.panels[index].temps();
         let question = tr("Are you sure you want to copy files to archive");
+        let saved = archive.clone();
         self.dialog(MessageDialog::confirm(
             tr("Confirm File Copy"),
             format!("{question} ({})?", sources.len()),
@@ -1091,13 +1130,20 @@ impl App {
                     password,
                     move |w| {
                         ops::add_to_archive(w, &archive, &folder, &sources)?;
+                        let password = w.password.clone();
+                        ops::store_in_enclosing(w, &enclosing)?;
+                        w.password = password;
                         if moving && w.lock().errors.is_empty() {
                             ops::delete_files(w, &sources, true)?;
                         }
                         Ok(Output::default())
                     },
                     move |app, ctx, result| {
-                        app.report(result.map(drop));
+                        drop(temps);
+                        match result {
+                            Ok(out) => app.remember_password(&saved, out.password),
+                            Err(e) => app.show_error(e),
+                        }
                         app.refresh_archive(ctx, index);
                     },
                 );
@@ -1150,14 +1196,14 @@ impl App {
             C::OpenInside => self.open_inside(ctx, ""),
             C::OpenInsideStar => self.open_inside(ctx, "*"),
             C::OpenInsideHash => self.open_inside(ctx, "#"),
-            C::OpenOutside => self.open_outside(ctx, String::new(), false),
+            C::OpenOutside => self.open_outside(ctx, String::new()),
             C::View => {
                 let viewer = if self.settings.viewer.is_empty() {
                     "TextEdit".into()
                 } else {
                     self.settings.viewer.clone()
                 };
-                self.open_outside(ctx, viewer, false);
+                self.open_outside(ctx, viewer);
             }
             C::Edit => {
                 let editor = if self.settings.editor.is_empty() {
@@ -1165,7 +1211,7 @@ impl App {
                 } else {
                     self.settings.editor.clone()
                 };
-                self.open_outside(ctx, editor, true);
+                self.open_outside(ctx, editor);
             }
             C::Rename => self.rename_command(),
             C::CopyTo => self.copy_command(false),

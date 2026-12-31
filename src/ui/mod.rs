@@ -12,11 +12,13 @@ mod toolbar;
 mod view;
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 
 use anyzip::fsx;
 use anyzip::i18n::{self, tr};
 use anyzip::job::{Job, Output, Reply};
+use anyzip::ops::Enclosing;
 use anyzip::ops::{self, Extract};
 use anyzip::settings::Settings;
 use egui::{Context, Key, Modifiers};
@@ -35,6 +37,9 @@ struct Watch {
     password: Option<String>,
     modified: Option<SystemTime>,
     updatable: bool,
+    /// Outer archives that must be rewritten too, and their temporary files.
+    enclosing: Vec<Enclosing>,
+    temps: Vec<Rc<panel::TempDir>>,
 }
 
 /// What was asked for on the command line, as by a Finder Quick Action.
@@ -111,25 +116,8 @@ impl App {
         self.menu = Some(menu::MenuBar::install(ctx, &self.settings));
     }
 
-    pub fn watch_file(
-        &mut self,
-        file: PathBuf,
-        temp: PathBuf,
-        archive: PathBuf,
-        folder: String,
-        password: Option<String>,
-        updatable: bool,
-    ) {
-        let modified = modified(&file);
-        self.watches.push(Watch {
-            file,
-            temp,
-            archive,
-            folder,
-            password,
-            modified,
-            updatable,
-        });
+    fn watch_file(&mut self, watch: Watch) {
+        self.watches.push(watch);
     }
 
     fn run_launch(&mut self, ctx: &Context) {
@@ -213,10 +201,12 @@ impl App {
                     w.folder.clone(),
                     w.password.clone(),
                     w.updatable,
+                    w.enclosing.clone(),
+                    w.temps.clone(),
                 )
             })
         });
-        let Some((file, archive, folder, password, updatable)) = changed else {
+        let Some((file, archive, folder, password, updatable, enclosing, temps)) = changed else {
             return;
         };
         let name = file
@@ -235,14 +225,18 @@ impl App {
             question,
             move |app, ctx| {
                 let a = archive.clone();
+                let temps = temps.clone();
                 app.run_job(
                     ctx,
                     tr("Updating"),
                     password,
                     move |w| {
-                        ops::add_to_archive(w, &a, &folder, &[file]).map(|()| Output::default())
+                        ops::add_to_archive(w, &a, &folder, &[file])?;
+                        ops::store_in_enclosing(w, &enclosing)?;
+                        Ok(Output::default())
                     },
                     move |app, ctx, result| {
+                        drop(temps);
                         if let Err(e) = result {
                             app.show_error(e);
                         }

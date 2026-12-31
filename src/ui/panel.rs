@@ -10,6 +10,7 @@ use std::time::SystemTime;
 
 use anyzip::engine::Listing;
 use anyzip::fsx;
+use anyzip::ops::Enclosing;
 use anyzip::settings::{Settings, TimePrecision};
 use chrono::{DateTime, Local, NaiveDateTime, TimeZone, Utc};
 
@@ -20,17 +21,18 @@ pub struct ArcLevel {
     pub listing: Rc<Listing>,
     pub kind: String,
     pub password: Option<String>,
-    /// Temporary folder holding `file`, removed when the archive is closed.
-    pub temp: Option<PathBuf>,
+    /// Temporary folder holding `file`, for an archive inside an archive.
+    pub temp: Option<Rc<TempDir>>,
     /// Folder of this archive's entry inside the enclosing archive.
     pub outer_sub: String,
 }
 
-impl Drop for ArcLevel {
+/// Removed once nothing needs it: neither an open panel nor a pending edit.
+pub struct TempDir(pub PathBuf);
+
+impl Drop for TempDir {
     fn drop(&mut self) {
-        if let Some(t) = &self.temp {
-            let _ = fs::remove_dir_all(t);
-        }
+        let _ = fs::remove_dir_all(&self.0);
     }
 }
 
@@ -366,6 +368,30 @@ impl Panel {
 
     pub fn in_archive(&self) -> bool {
         !self.arcs.is_empty()
+    }
+
+    /// True when a change can be saved through every level of nesting.
+    pub fn can_update(&self) -> bool {
+        self.arcs.iter().all(|a| a.listing.can_update())
+    }
+
+    /// Where a change to the innermost archive must also be written.
+    pub fn enclosing(&self) -> Vec<Enclosing> {
+        self.arcs
+            .windows(2)
+            .rev()
+            .map(|pair| Enclosing {
+                archive: pair[0].file.clone(),
+                folder: pair[1].outer_sub.clone(),
+                password: pair[0].password.clone(),
+                file: pair[1].file.clone(),
+            })
+            .collect()
+    }
+
+    /// Keeps the temporary archives alive while a change is being saved.
+    pub fn temps(&self) -> Vec<Rc<TempDir>> {
+        self.arcs.iter().filter_map(|a| a.temp.clone()).collect()
     }
 
     /// The path shown in the address bar.

@@ -1,5 +1,6 @@
 //! The operations behind the commands. Each function runs on a job thread.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -28,7 +29,6 @@ pub const HASH_METHODS: &[(&str, &str)] = &[
 /// `kind` forces a parser: `""`, `"*"`, `"#"` or a format name.
 pub fn list(w: &mut Worker, archive: &Path, kind: &str) -> anyhow::Result<Output> {
     loop {
-        let had_password = w.password.is_some();
         let mut c = Cmd::new("l");
         c.arg("-slt");
         if !kind.is_empty() {
@@ -45,7 +45,8 @@ pub fn list(w: &mut Worker, archive: &Path, kind: &str) -> anyhow::Result<Output
             Err(e) => {
                 let msg = e.to_string();
                 let wrong = msg.contains("Wrong password") || msg.contains("encrypted archive");
-                if wrong && had_password {
+                // Set when one was known or has just been typed.
+                if wrong && w.password.is_some() {
                     // Forget it and let the next round prompt again.
                     w.password = None;
                     w.update(|s| s.errors.clear());
@@ -266,6 +267,11 @@ pub fn add_to_archive(
     folder: &str,
     sources: &[PathBuf],
 ) -> anyhow::Result<()> {
+    // Without this the engine would quietly create a new archive.
+    if !archive.is_file() {
+        bail!("Cannot find archive '{}'", archive.display());
+    }
+    let encryption = encryption_switches(w, archive)?;
     let stage = fsx::temp_dir()?;
     let result = (|| {
         let inner = stage.join(folder);
@@ -279,15 +285,84 @@ pub fn add_to_archive(
         let list = ListFile::new(&names)?;
         let mut c = Cmd::new("a");
         c.cwd = Some(stage.clone());
-        c.arg("-bb1")
-            .arg("-spd")
-            .arg(list.include())
-            .arg("--")
-            .arg(archive.as_os_str());
+        c.arg("-bb1").arg("-spd");
+        c.args.extend(encryption);
+        c.arg(list.include()).arg("--").arg(archive.as_os_str());
         engine::run(w, &c, Mode::Progress).map(|_| ())
     })();
     let _ = fs::remove_dir_all(&stage);
     result
+}
+
+/// Switches that keep new entries as protected as the ones already there. The
+/// engine would otherwise store them unencrypted, and it accepts any password
+/// for new entries, so the password is checked against an old one first.
+fn encryption_switches(w: &mut Worker, archive: &Path) -> anyhow::Result<Vec<OsString>> {
+    let listing = engine::parse_listing(&list(w, archive, "")?.text);
+    let protected = listing
+        .items
+        .iter()
+        .find(|i| !i.is_dir && i.prop("Encrypted") == "+");
+    // Listing only asks for a password when the names are encrypted too.
+    if protected.is_none() && w.password.is_none() {
+        return Ok(Vec::new());
+    }
+    if let Some(item) = protected {
+        loop {
+            if w.get_password().is_none() {
+                bail!(CANCELLED);
+            }
+            match test(
+                w,
+                &[archive.to_path_buf()],
+                std::slice::from_ref(&item.path),
+            ) {
+                Ok(_) => break,
+                Err(e) if e.to_string().to_lowercase().contains("password") => {
+                    w.password = None;
+                    w.update(|s| s.errors.clear());
+                }
+                Err(e) => return Err(e),
+            }
+        }
+    }
+    w.update(|s| (s.total_bytes, s.percent) = (0, None));
+    let mut switches = vec![OsString::from("-p")];
+    let method = protected.map(|i| i.prop("Method")).unwrap_or_default();
+    if listing.kind() == "zip" {
+        for bits in ["128", "192", "256"] {
+            if method.contains(&format!("AES-{bits}")) {
+                switches.push(format!("-mem=AES{bits}").into());
+            }
+        }
+    }
+    Ok(switches)
+}
+
+/// An archive that was opened from inside another one.
+#[derive(Clone, Debug)]
+pub struct Enclosing {
+    /// The outer archive, its folder holding the inner one, and its password.
+    pub archive: PathBuf,
+    pub folder: String,
+    pub password: Option<String>,
+    /// The temporary copy of the inner archive.
+    pub file: PathBuf,
+}
+
+/// Writes a changed inner archive back into each archive around it, innermost
+/// first. Without this the change would stay in the temporary copy.
+pub fn store_in_enclosing(w: &mut Worker, chain: &[Enclosing]) -> anyhow::Result<()> {
+    for link in chain {
+        w.password = link.password.clone();
+        add_to_archive(
+            w,
+            &link.archive,
+            &link.folder,
+            std::slice::from_ref(&link.file),
+        )?;
+    }
+    Ok(())
 }
 
 /// Creates an empty folder or file inside an archive.

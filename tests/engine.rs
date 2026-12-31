@@ -444,3 +444,138 @@ fn cancel_leaves_no_partial_archive() {
     assert!(job.wait(|_| Reply::Password(None)).is_err());
     assert!(!archive.exists());
 }
+
+#[test]
+fn additions_to_encrypted_archives_stay_encrypted() {
+    for (format, encrypt_names) in [("7z", false), ("7z", true), ("zip", false)] {
+        let (tmp, root) = sample();
+        let archive = tmp.path().join(format!("e.{format}"));
+        let mut options = Options::new(format);
+        options.password = "secret".into();
+        options.encrypt_names = encrypt_names;
+        if format == "zip" {
+            options.encryption = "AES-256".into();
+        }
+        make(&root, &archive, options);
+        // Replaces an existing file, as saving an edited one does.
+        let edited = tmp.path().join("a.txt");
+        fs::write(&edited, "edited\n").unwrap();
+
+        // The first answer is wrong and must not be used for the new entry.
+        let (a, e) = (archive.clone(), edited.clone());
+        let mut answers = ["wrong", "secret"].into_iter();
+        Job::spawn("add", Arc::new(|| {}), None, move |w| {
+            unit(ops::add_to_archive(w, &a, "src", &[e]))
+        })
+        .wait(move |_| Reply::Password(answers.next().map(String::from)))
+        .unwrap();
+
+        let l = list(&archive, Some("secret")).unwrap();
+        for item in l.items.iter().filter(|i| !i.is_dir) {
+            assert_eq!(item.prop("Encrypted"), "+", "{format}: {}", item.path);
+            if format == "zip" {
+                assert!(item.prop("Method").contains("AES-256"), "{item:?}");
+            }
+        }
+        assert_eq!(list(&archive, None).is_err(), encrypt_names);
+        let out = tmp.path().join("out");
+        let spec = Extract {
+            dest: out.clone(),
+            ..Default::default()
+        };
+        extract(&archive, spec, Some("secret")).unwrap();
+        assert_eq!(
+            fs::read_to_string(out.join("src/a.txt")).unwrap(),
+            "edited\n"
+        );
+
+        // Cancelling the password prompt leaves the archive alone.
+        let before = fs::read(&archive).unwrap();
+        let a = archive.clone();
+        assert!(
+            run(None, move |w| unit(ops::add_to_archive(
+                w,
+                &a,
+                "",
+                &[edited]
+            )))
+            .is_err()
+        );
+        assert_eq!(fs::read(&archive).unwrap(), before);
+    }
+}
+
+#[test]
+fn changes_reach_the_outer_archives() {
+    let (tmp, root) = sample();
+    // outer.zip > deep/middle.7z > inner.zip > src/...
+    let inner = tmp.path().join("inner.zip");
+    make(&root, &inner, Options::new("zip"));
+    let middle = tmp.path().join("middle.7z");
+    let outer = tmp.path().join("outer.zip");
+    let (m, i) = (middle.clone(), inner.clone());
+    make(&root, &middle, Options::new("7z"));
+    run(None, move |w| unit(ops::add_to_archive(w, &m, "", &[i]))).unwrap();
+    make(&root, &outer, Options::new("zip"));
+    let (o, m) = (outer.clone(), middle.clone());
+    run(None, move |w| {
+        unit(ops::add_to_archive(w, &o, "deep", &[m]))
+    })
+    .unwrap();
+
+    let new = tmp.path().join("new.txt");
+    fs::write(&new, "new").unwrap();
+    let chain = vec![
+        ops::Enclosing {
+            archive: middle.clone(),
+            folder: String::new(),
+            password: None,
+            file: inner.clone(),
+        },
+        ops::Enclosing {
+            archive: outer.clone(),
+            folder: "deep".into(),
+            password: None,
+            file: middle.clone(),
+        },
+    ];
+    let a = inner.clone();
+    run(None, move |w| {
+        ops::add_to_archive(w, &a, "src", &[new])?;
+        unit(ops::store_in_enclosing(w, &chain))
+    })
+    .unwrap();
+
+    // Read back from the outermost archive only.
+    let take = |archive: &Path, item: &str, dir: &str| {
+        let out = tmp.path().join(dir);
+        let spec = Extract {
+            dest: out.clone(),
+            items: vec![item.into()],
+            ..Default::default()
+        };
+        extract(archive, spec, None).unwrap();
+        out.join(item)
+    };
+    let m = take(&outer, "deep/middle.7z", "x1");
+    let i = take(&m, "inner.zip", "x2");
+    assert_eq!(
+        fs::read_to_string(take(&i, "src/new.txt", "x3")).unwrap(),
+        "new"
+    );
+
+    // A vanished archive is an error, not a new archive.
+    let gone = tmp.path().join("gone.7z");
+    let g = gone.clone();
+    let source = root.join("src/a.txt");
+    assert!(
+        run(None, move |w| unit(ops::add_to_archive(
+            w,
+            &g,
+            "",
+            &[source]
+        )))
+        .is_err()
+    );
+    assert!(!gone.exists());
+}
