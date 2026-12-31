@@ -11,6 +11,18 @@
 
 A file archiver for macOS, modelled on the 7-Zip File Manager for Windows. The app and its interface are written in Rust. Compression and extraction are done by 7-Zip's own command-line engine (`7zz`, C++), built from the official source and bundled with the app.
 
+![AnyZip showing a folder of files and archives](docs/screenshots/main.png)
+
+## Screenshots
+
+| Add to Archive | Inside an archive |
+|---|---|
+| ![Add to Archive dialog with compression and encryption settings](docs/screenshots/add.png) | ![Browsing the folders inside a 7z archive](docs/screenshots/inside.png) |
+
+**Two panels**
+
+![Two file panels side by side](docs/screenshots/two.png)
+
 ## Install
 
 AnyZip is in beta: the current release is [v0.1.0](https://github.com/sibansal/anyzip/releases/tag/v0.1.0). For Apple silicon Macs with macOS 11 or later:
