@@ -1392,7 +1392,7 @@ impl App {
                 self.dialog(d);
             }
             C::Help => self.dialog(dialogs::help()),
-            C::About => self.dialog(dialogs::about()),
+            C::About => self.dialog(dialogs::AboutDialog::default()),
             C::Add => {
                 // Inside an archive, Add picks files to put into it.
                 if self.panel().in_archive() {

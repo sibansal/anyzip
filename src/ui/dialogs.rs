@@ -925,15 +925,46 @@ pub fn help() -> MessageDialog {
     )
 }
 
-pub fn about() -> MessageDialog {
-    MessageDialog::new(
-        tr("About AnyZip..."),
-        format!(
-            "AnyZip {}\n\nA file manager and archiver for macOS.\n\n\
-             Compression engine: 7-Zip 26.07, Copyright (c) 1999-2026 Igor Pavlov, \
-             GNU LGPL with unRAR license restriction. See 7-Zip-License.txt in the app.\n\
-             www.7-zip.org",
-            env!("CARGO_PKG_VERSION")
-        ),
-    )
+/// The app's icon, name, version and where it comes from.
+#[derive(Default)]
+pub struct AboutDialog {
+    icon: Option<egui::TextureHandle>,
+}
+
+impl Dialog for AboutDialog {
+    fn show(&mut self, _app: &mut App, ctx: &Context) -> bool {
+        if self.icon.is_none() {
+            let bytes = include_bytes!("../../packaging/icon.png");
+            self.icon = crate::mac::decode_png(bytes).map(|image| {
+                // Mipmaps keep the large image smooth when drawn small.
+                let options = egui::TextureOptions {
+                    mipmap_mode: Some(egui::TextureFilter::Linear),
+                    ..egui::TextureOptions::LINEAR
+                };
+                ctx.load_texture("about-icon", image, options)
+            });
+        }
+        // The menu label ends in dots; a title should not.
+        let title = tr("About AnyZip...");
+        modal(ctx, title.trim_end_matches('.'), 420.0, |ui| {
+            ui.vertical_centered(|ui| {
+                if let Some(icon) = &self.icon {
+                    ui.add(egui::Image::new(icon).fit_to_exact_size(egui::vec2(96.0, 96.0)));
+                }
+                ui.heading(format!("AnyZip {}", env!("CARGO_PKG_VERSION")));
+                ui.label("A file manager and archiver for macOS.");
+                let repository = env!("CARGO_PKG_REPOSITORY");
+                ui.hyperlink_to(repository.trim_start_matches("https://"), repository);
+            });
+            ui.separator();
+            ui.label(
+                "Compression engine: 7-Zip 26.07, Copyright (c) 1999-2026 Igor Pavlov, \
+                 GNU LGPL with unRAR license restriction. See 7-Zip-License.txt in the app.",
+            );
+            ui.hyperlink_to("www.7-zip.org", "https://www.7-zip.org");
+            ui.separator();
+            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            !(ui.button(tr("OK")).clicked() || enter)
+        })
+    }
 }

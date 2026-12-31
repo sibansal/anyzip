@@ -120,7 +120,7 @@ fn png_of(image: &NSImage) -> Option<egui::ColorImage> {
     decode_png(&data.to_vec())
 }
 
-fn decode_png(bytes: &[u8]) -> Option<egui::ColorImage> {
+pub fn decode_png(bytes: &[u8]) -> Option<egui::ColorImage> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().ok()?;
