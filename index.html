@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnyZip — 7-Zip File Manager for Mac</title>
+  <meta name="description" content="AnyZip is a free file archiver for Apple silicon Macs with a full window interface, built on the official 7-Zip engine and written in Rust.">
+  <meta name="theme-color" content="#061316">
+  <link rel="canonical" href="https://anyzip.sibansal.dev/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AnyZip — 7-Zip File Manager for Mac">
+  <meta property="og:description" content="AnyZip is a free file archiver for Apple silicon Macs with a full window interface, built on the official 7-Zip engine and written in Rust.">
+  <meta property="og:url" content="https://anyzip.sibansal.dev/">
+  <meta property="og:image" content="https://anyzip.sibansal.dev/assets/screenshot-main.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="blob-tl"></div>
+  <div class="blob-br"></div>
+
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="container nav-container">
+        <a href="index.html" class="brand-link">
+          <img src="assets/icon.png" alt="AnyZip logo" class="brand-icon">
+          <span>AnyZip</span>
+          <span class="brand-badge">v0.1.0</span>
+        </a>
+
+        <ul class="nav-links">
+            <li><a href="#showcase" class="nav-link">Showcase</a></li>
+            <li><a href="#features" class="nav-link">Features</a></li>
+            <li><a href="#formats" class="nav-link">Formats</a></li>
+            <li><a href="#install" class="nav-link">Install</a></li>
+            <li><a href="https://sibansal.dev/" target="_blank" rel="noopener noreferrer" class="nav-link">sibansal.dev ↗</a></li>
+        </ul>
+
+        <div class="nav-actions">
+          <a href="https://github.com/sibansal/anyzip" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <button class="mobile-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-section">
+        <div class="container">
+          <div class="hero-pill-wrap">
+            <span class="tag"><span class="status-dot yellow"></span>macOS 11+ on Apple silicon • v0.1.0 beta</span>
+          </div>
+
+          <h1 class="hero-title">
+            The 7-Zip experience, <br>
+            <span class="gradient-text">now on your Mac.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            AnyZip is a free file archiver for macOS, modelled on the 7-Zip File Manager for Windows. Browse inside archives, tune every compression setting and encrypt your files, without typing a command. Built on the official 7-Zip engine and written in Rust.
+          </p>
+
+          <div class="hero-cta-group">
+            <a href="https://github.com/sibansal/anyzip/releases/download/v0.1.0/AnyZip-v0.1.0-arm64.dmg" class="btn btn-primary btn-lg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download for macOS (.dmg)
+            </a>
+            <a href="#showcase" class="btn btn-secondary btn-lg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              View Screenshots
+            </a>
+          </div>
+
+          <div class="hero-specs-strip">
+            <div class="hero-spec-item"><span class="status-dot green"></span><span>7-Zip 26.07 engine</span></div>
+            <div class="hero-spec-item"><span class="status-dot green"></span><span>Two-panel manager</span></div>
+            <div class="hero-spec-item"><span class="status-dot green"></span><span>AES-256 encryption</span></div>
+            <div class="hero-spec-item"><span class="status-dot green"></span><span>Free</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="showcase" class="showcase-section">
+        <div class="container">
+          <div class="showcase-header">
+            <div class="section-heading" style="justify-content: center; margin-bottom: 1rem;">
+              <span class="bar"></span>
+              <h2>Product Showcase</h2>
+            </div>
+            <p class="section-sub">Your files and your archives in one window.</p>
+
+            <div class="showcase-tabs" role="tablist">
+              <button class="showcase-tab active" role="tab" aria-selected="true" data-target="main">File manager</button>
+              <button class="showcase-tab" role="tab" aria-selected="false" data-target="add">Add to Archive</button>
+              <button class="showcase-tab" role="tab" aria-selected="false" data-target="inside">Inside an archive</button>
+              <button class="showcase-tab" role="tab" aria-selected="false" data-target="two">Two panels</button>
+            </div>
+          </div>
+
+          <div class="showcase-window plain">
+            <div class="window-header">
+              <div class="window-title" id="showcase-title">AnyZip — File manager</div>
+              <div class="window-meta"><span class="tag" id="showcase-badge">Browse</span></div>
+            </div>
+            <div class="window-viewport">
+              <img id="showcase-image" class="window-image" src="assets/screenshot-main.jpg" width="1760" height="1120"
+                   alt="AnyZip showing a folder of files and archives">
+            </div>
+            <div class="window-caption">
+              <span id="showcase-caption-text">Folders and archives side by side, with 7-Zip's familiar toolbar.</span>
+              <span class="tag"><span class="status-dot green"></span>Real app, demo files</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="features-section">
+        <div class="container">
+          <div class="section-heading">
+            <span class="bar"></span>
+            <h2>What 7z can do, without the terminal</h2>
+          </div>
+          <p class="section-sub">The controls you know from 7-Zip on Windows, in a Mac app.</p>
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg></div>
+              <h3 class="feature-title">Two-panel file manager</h3>
+              <p class="feature-desc">One or two panels, four view modes, flat view, favorites and folder history, laid out like 7-Zip on Windows.</p>
+              <div class="feature-footer"><span class="tag">File manager</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+              <h3 class="feature-title">Browse inside archives</h3>
+              <p class="feature-desc">Open an archive like a folder, including archives within archives. No need to unpack it first.</p>
+              <div class="feature-footer"><span class="tag">Browse</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg></div>
+              <h3 class="feature-title">Full compression control</h3>
+              <p class="feature-desc">Level, method, dictionary size, word size, solid block, CPU threads, memory limit and split volumes.</p>
+              <div class="feature-footer"><span class="tag">7z settings</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+              <h3 class="feature-title">Encryption</h3>
+              <p class="feature-desc">AES-256 for 7z and zip, with the option to hide file names in 7z. Files you add later stay encrypted.</p>
+              <div class="feature-footer"><span class="tag">AES-256</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+              <h3 class="feature-title">Edit in place</h3>
+              <p class="feature-desc">Add, rename and delete files inside an archive, or open one, change it and save it back.</p>
+              <div class="feature-footer"><span class="tag">Update</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+              <h3 class="feature-title">Checksums and benchmark</h3>
+              <p class="feature-desc">CRC, SHA and other checksums, checksum files, 7-Zip's benchmark, and split and combine tools.</p>
+              <div class="feature-footer"><span class="tag">Tools</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+              <h3 class="feature-title">At home on macOS</h3>
+              <p class="feature-desc">Native menu bar, Finder Quick Actions, default-app settings, Trash and drag and drop.</p>
+              <div class="feature-footer"><span class="tag">macOS</span></div>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div>
+              <h3 class="feature-title">The real 7-Zip engine</h3>
+              <p class="feature-desc">Compression and extraction are done by the official 7-Zip 26.07, built from source and bundled with the app.</p>
+              <div class="feature-footer"><span class="tag">Rust · egui</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="formats" class="arch-section">
+        <div class="container">
+          <div class="section-heading">
+            <span class="bar"></span>
+            <h2>Formats</h2>
+          </div>
+          <p class="section-sub">Handled by the 7-Zip engine.</p>
+          <div class="risk-list">
+            <div class="risk-row">
+              <span class="risk-badge risk-safe">Create</span>
+              <p>7z, zip, tar, gzip, bzip2, xz and wim, plus self-extracting archives for macOS.</p>
+            </div>
+            <div class="risk-row">
+              <span class="risk-badge risk-low">Extract</span>
+              <p>Everything the 7-Zip engine reads, including RAR, zstd, cab, iso, dmg, rpm, deb, cpio, arj and lzh.</p>
+            </div>
+            <div class="risk-row">
+              <span class="risk-badge risk-review">Edit</span>
+              <p>Add, rename and delete inside 7z, zip, tar and wim archives.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="arch-section">
+        <div class="container">
+          <div class="section-heading">
+            <span class="bar"></span>
+            <h2>Install in one line</h2>
+          </div>
+
+          <div class="arch-container">
+            <div class="steps-list">
+              <div class="step-item">
+                <div class="step-num">01</div>
+                <div class="step-content">
+                  <h3>Run the installer</h3>
+                  <p>It downloads the Apple silicon <code>.dmg</code> from GitHub Releases and checks its SHA-256 checksum.</p>
+                </div>
+              </div>
+              <div class="step-item">
+                <div class="step-num">02</div>
+                <div class="step-content">
+                  <h3>Into Applications</h3>
+                  <p><code>AnyZip.app</code> is copied to <code>/Applications</code>. The app is not notarized, so the script removes the quarantine attribute that would block it.</p>
+                </div>
+              </div>
+              <div class="step-item">
+                <div class="step-num">03</div>
+                <div class="step-content">
+                  <h3>Turn on integrations (optional)</h3>
+                  <p>In AnyZip › Options, enable Finder Quick Actions and choose which archive types open in AnyZip.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="terminal-card tilt-card">
+              <div class="terminal-header"><span>zsh — install</span><span>arm64</span></div>
+              <div class="terminal-body">
+                <div class="terminal-line"><span class="terminal-comment"># Install v0.1.0 into /Applications</span></div>
+                <div class="terminal-line"><span class="terminal-prompt">$</span><span class="terminal-highlight">curl -fsSL https://raw.githubusercontent.com/sibansal/anyzip/main/scripts/install.sh | ANYZIP_VERSION=0.1.0 bash</span></div>
+                <div class="terminal-line">&nbsp;</div>
+                <div class="terminal-line"><span class="terminal-comment"># Or build from source (needs Rust and Xcode tools)</span></div>
+                <div class="terminal-line"><span class="terminal-prompt">$</span><span>git clone https://github.com/sibansal/anyzip.git</span></div>
+                <div class="terminal-line"><span class="terminal-prompt">$</span><span>cd anyzip &amp;&amp; ./scripts/bundle.sh</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cta-section">
+        <div class="container">
+          <div class="cta-box">
+            <h2 class="cta-title">Try the beta</h2>
+            <p class="cta-desc">Free, for Apple silicon Macs. Keep a backup of important archives while it is in beta.</p>
+
+            <div class="install-cmd">
+              <code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/sibansal/anyzip/main/scripts/install.sh | ANYZIP_VERSION=0.1.0 bash</code>
+              <button class="copy-btn" data-copy="install-cmd" type="button">Copy</button>
+            </div>
+
+            <div class="hero-cta-group" style="margin-bottom: 0;">
+              <a href="https://github.com/sibansal/anyzip/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                GitHub Releases
+              </a>
+              <a href="https://github.com/sibansal/anyzip" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-lg">View Source on GitHub</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <h4><img src="assets/icon.png" alt="" width="24" height="24"> AnyZip</h4>
+            <p>A file archiver for macOS built on the 7-Zip engine. 7-Zip is by Igor Pavlov, under the GNU LGPL with the unRAR restriction. AnyZip is not affiliated with the 7-Zip project.</p>
+            <span class="tag"><span class="status-dot green"></span>Free Mac App</span>
+          </div>
+
+          <div class="footer-col">
+            <h5>Navigation</h5>
+            <ul class="footer-links">
+            <li><a href="#showcase" class="footer-link">Showcase</a></li>
+            <li><a href="#features" class="footer-link">Features</a></li>
+            <li><a href="#formats" class="footer-link">Formats</a></li>
+            <li><a href="#install" class="footer-link">Install</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h5>Project</h5>
+            <ul class="footer-links">
+              <li><a href="https://github.com/sibansal/anyzip/releases" target="_blank" rel="noopener noreferrer" class="footer-link">Releases ↗</a></li>
+              <li><a href="https://github.com/sibansal/anyzip" target="_blank" rel="noopener noreferrer" class="footer-link">Source Code ↗</a></li>
+              <li><a href="https://github.com/sibansal/anyzip/issues" target="_blank" rel="noopener noreferrer" class="footer-link">Report an Issue ↗</a></li>
+              <li><a href="https://www.7-zip.org/" target="_blank" rel="noopener noreferrer" class="footer-link">7-Zip ↗</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h5>Ecosystem</h5>
+            <ul class="footer-links">
+              <li><a href="https://sibansal.dev/" target="_blank" rel="noopener noreferrer" class="footer-link">sibansal.dev ↗</a></li>
+              <li><a href="https://imposter.sibansal.dev/" target="_blank" rel="noopener noreferrer" class="footer-link">Imposter ↗</a></li>
+              <li><a href="https://onesync.sibansal.dev/" target="_blank" rel="noopener noreferrer" class="footer-link">OneSync ↗</a></li>
+              <li><a href="https://github.com/sibansal" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub Profile ↗</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2027 AnyZip. All rights reserved.</span>
+          <span class="footer-author">Crafted by <a href="https://sibansal.dev/" target="_blank" rel="noopener noreferrer">sibansal.dev</a></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
